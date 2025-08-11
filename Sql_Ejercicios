@@ -1,0 +1,203 @@
+
+-- ===============================================
+-- EJERCICIO 1
+-- ===============================================
+
+DROP TABLE IF EXISTS Clientes CASCADE;
+CREATE TABLE Clientes (
+  id     INT PRIMARY KEY,
+  nombre TEXT,
+  email  TEXT
+);
+INSERT INTO Clientes (id, nombre, email) VALUES (1, 'Juan', 'juan@example.com');
+UPDATE Clientes SET email = 'juan@gmail.com' WHERE id = 1;
+DELETE FROM Clientes WHERE id = 1;
+
+DROP TABLE IF EXISTS Pedidos CASCADE;
+CREATE TABLE Pedidos (
+  id         INT PRIMARY KEY,
+  cliente_id INT REFERENCES Clientes(id),
+  producto   TEXT,
+  cantidad   INT
+);
+INSERT INTO Pedidos (id, cliente_id, producto, cantidad) VALUES (1, 1, 'Camiseta', 2);
+UPDATE Pedidos SET cantidad = 3 WHERE id = 1;
+DELETE FROM Pedidos WHERE id = 1;
+
+DROP TABLE IF EXISTS Productos CASCADE;
+CREATE TABLE Productos (
+  id     INT PRIMARY KEY,
+  nombre TEXT UNIQUE,
+  precio NUMERIC(10,2)
+);
+INSERT INTO Productos (id, nombre, precio) VALUES
+  (1, 'Camiseta', 19.90),
+  (2, 'Pantalón', 59.00),
+  (3, 'Zapatillas', 89.99),
+  (4, 'Gorra', 12.50);
+
+SELECT * FROM Clientes;
+SELECT p.*, c.nombre AS nombre_cliente
+FROM Pedidos p JOIN Clientes c ON c.id = p.cliente_id;
+SELECT * FROM Productos WHERE precio > 50;
+SELECT * FROM Pedidos WHERE cantidad >= 5;
+SELECT * FROM Clientes WHERE nombre ILIKE 'A%';
+
+SELECT c.nombre, COUNT(p.id) AS total_pedidos
+FROM Clientes c
+LEFT JOIN Pedidos p ON p.cliente_id = c.id
+GROUP BY c.nombre
+ORDER BY c.nombre;
+
+SELECT pprod.nombre AS producto, COALESCE(SUM(pe.cantidad),0) AS cantidad_total
+FROM Productos pprod
+LEFT JOIN Pedidos pe ON pe.producto = pprod.nombre
+GROUP BY pprod.nombre
+ORDER BY pprod.nombre;
+
+ALTER TABLE Pedidos ADD COLUMN IF NOT EXISTS fecha DATE;
+ALTER TABLE Pedidos ADD CONSTRAINT fk_pedidos_producto FOREIGN KEY (producto) REFERENCES Productos(nombre);
+
+SELECT c.nombre AS cliente, p.producto AS producto, p.cantidad
+FROM Pedidos p
+JOIN Clientes c ON c.id = p.cliente_id
+JOIN Productos pr ON pr.nombre = p.producto;
+
+-- ===============================================
+-- EJERCICIO 2 - Nivel Fácil
+-- ===============================================
+
+DROP TABLE IF EXISTS Usuarios CASCADE;
+CREATE TABLE Usuarios (
+  id     INT PRIMARY KEY,
+  nombre TEXT,
+  edad   INT
+);
+INSERT INTO Usuarios (id, nombre, edad) VALUES (1, 'Ana', 25), (2, 'Luis', 31);
+UPDATE Usuarios SET edad = 26 WHERE id = 1;
+DELETE FROM Usuarios WHERE id = 2;
+
+-- ===============================================
+-- EJERCICIO 2 - Nivel Moderado
+-- ===============================================
+
+DROP TABLE IF EXISTS Ciudades CASCADE;
+CREATE TABLE Ciudades (
+  id     INT PRIMARY KEY,
+  nombre TEXT,
+  pais   TEXT
+);
+INSERT INTO Ciudades (id, nombre, pais) VALUES
+  (1, 'Madrid', 'España'),
+  (2, 'Buenos Aires', 'Argentina'),
+  (3, 'Ciudad de México', 'México');
+
+ALTER TABLE Usuarios ADD COLUMN IF NOT EXISTS ciudad_id INT;
+ALTER TABLE Usuarios ADD CONSTRAINT fk_usuarios_ciudad FOREIGN KEY (ciudad_id) REFERENCES Ciudades(id);
+UPDATE Usuarios SET ciudad_id = 1 WHERE id = 1;
+
+SELECT u.nombre AS usuario, c.nombre AS ciudad, c.pais
+FROM Usuarios u LEFT JOIN Ciudades c ON c.id = u.ciudad_id;
+SELECT u.nombre AS usuario, c.nombre AS ciudad, c.pais
+FROM Usuarios u JOIN Ciudades c ON c.id = u.ciudad_id;
+
+-- ===============================================
+-- EJERCICIO 3 (Difícil)
+-- ===============================================
+
+DROP TABLE IF EXISTS Productos CASCADE;
+CREATE TABLE Productos (
+  id     INT PRIMARY KEY,
+  nombre TEXT,
+  precio NUMERIC(10,2)
+);
+INSERT INTO Productos (id, nombre, precio) VALUES
+  (1, 'Teclado', 29.99),
+  (2, 'Ratón', 19.50),
+  (3, 'Monitor', 199.00),
+  (4, 'Impresora', 89.00),
+  (5, 'Altavoces', 45.00);
+UPDATE Productos SET precio = 209.00 WHERE id = 3;
+DELETE FROM Productos WHERE id = 5;
+
+DROP TABLE IF EXISTS Pedidos CASCADE;
+CREATE TABLE Pedidos (
+  id          INT PRIMARY KEY,
+  id_usuario  INT,
+  id_producto INT REFERENCES Productos(id)
+);
+INSERT INTO Pedidos (id, id_usuario, id_producto) VALUES (1, 1, 1), (2, 1, 3), (3, 1, 2);
+SELECT u.nombre AS usuario, pr.nombre AS producto
+FROM Pedidos pe
+JOIN Productos pr ON pr.id = pe.id_producto
+JOIN Usuarios u ON u.id = pe.id_usuario;
+
+-- ===============================================
+-- EJERCICIO 4 (Experto)
+-- ===============================================
+
+DROP TABLE IF EXISTS Pedidos CASCADE;
+CREATE TABLE Pedidos (
+  id          INT PRIMARY KEY,
+  id_usuario  INT REFERENCES Usuarios(id),
+  id_producto INT REFERENCES Productos(id),
+  cantidad    INT
+);
+INSERT INTO Pedidos (id, id_usuario, id_producto, cantidad) VALUES (1, 1, 1, 1), (2, 1, 2, 1), (3, 1, 3, 1);
+
+SELECT u.nombre AS usuario, COALESCE(p.nombre, '(sin pedido)') AS producto
+FROM Usuarios u
+LEFT JOIN Pedidos pe ON pe.id_usuario = u.id
+LEFT JOIN Productos p ON p.id = pe.id_producto
+ORDER BY u.nombre, producto;
+
+SELECT u.nombre AS usuario,
+       CASE WHEN pe.id IS NULL THEN FALSE ELSE TRUE END AS tiene_pedido
+FROM Usuarios u
+LEFT JOIN Pedidos pe ON pe.id_usuario = u.id
+GROUP BY u.nombre, tiene_pedido
+ORDER BY u.nombre;
+
+-- ===============================================
+-- EJERCICIO 5
+-- ===============================================
+
+DROP TABLE IF EXISTS Clientes CASCADE;
+CREATE TABLE Clientes (id INT, nombre TEXT);
+INSERT INTO Clientes (id, nombre) VALUES (1, 'John');
+UPDATE Clientes SET nombre = 'John Doe' WHERE id = 1;
+DELETE FROM Clientes WHERE id = 1;
+SELECT * FROM Clientes;
+
+DROP TABLE IF EXISTS Pedidos CASCADE;
+CREATE TABLE Pedidos (id INT, cliente_id INT);
+INSERT INTO Pedidos (id, cliente_id) VALUES (1, 1);
+UPDATE Pedidos SET cliente_id = 2 WHERE id = 1;
+DELETE FROM Pedidos WHERE id = 1;
+SELECT * FROM Pedidos;
+
+DROP TABLE IF EXISTS Productos CASCADE;
+CREATE TABLE Productos (id INT, nombre TEXT);
+INSERT INTO Productos (id, nombre) VALUES (1, 'Camisa');
+UPDATE Productos SET nombre = 'Pantalón' WHERE id = 1;
+DELETE FROM Productos WHERE id = 1;
+SELECT * FROM Productos;
+
+DROP TABLE IF EXISTS DetallesPedido CASCADE;
+CREATE TABLE DetallesPedido (pedido_id INT, producto_id INT);
+INSERT INTO DetallesPedido (pedido_id, producto_id) VALUES (1, 1);
+UPDATE DetallesPedido SET producto_id = 2 WHERE pedido_id = 1;
+DELETE FROM DetallesPedido WHERE pedido_id = 1;
+SELECT * FROM DetallesPedido;
+
+SELECT c.*, p.* FROM Clientes c JOIN Pedidos p ON p.cliente_id = c.id;
+SELECT c.*, p.* FROM Clientes c LEFT JOIN Pedidos p ON p.cliente_id = c.id;
+SELECT pr.*, dp.* FROM Productos pr JOIN DetallesPedido dp ON dp.producto_id = pr.id;
+SELECT pr.*, dp.* FROM Productos pr LEFT JOIN DetallesPedido dp ON dp.producto_id = pr.id;
+
+ALTER TABLE Clientes ADD COLUMN IF NOT EXISTS telefono TEXT;
+ALTER TABLE Clientes ALTER COLUMN telefono TYPE INT USING NULLIF(telefono, '')::INT;
+ALTER TABLE Clientes DROP COLUMN IF EXISTS telefono;
+ALTER TABLE Clientes RENAME TO Usuarios;
+ALTER TABLE Usuarios RENAME COLUMN nombre TO nombre_completo;
+ALTER TABLE Usuarios ADD CONSTRAINT pk_usuarios_id PRIMARY KEY (id);
